@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Aurora Drift — Neon Kart GP</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#060b24;
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif; color:#eaf6ff;
+    -webkit-user-select:none; user-select:none; touch-action:none; }
+  #gl { position:fixed; inset:0; display:block; }
+  .panel { background:rgba(8,16,44,.72); border:2px solid rgba(94,234,212,.55);
+    border-radius:14px; box-shadow:0 4px 24px rgba(0,0,0,.45); backdrop-filter:blur(3px); }
+  /* top-left race status */
+  #status { position:fixed; left:16px; top:14px; padding:10px 18px 12px; z-index:5; min-width:196px; }
+  #posBig { font-size:52px; font-weight:900; line-height:1; letter-spacing:1px;
+    color:#fff; text-shadow:0 0 14px #22d3ee,0 3px 0 #0e7490; }
+  #posBig small { font-size:24px; color:#a5f3fc; }
+  #lapLine { font-size:21px; font-weight:800; color:#fde68a; letter-spacing:2px; margin-top:2px; }
+  #timeLine { font-size:16px; font-weight:700; color:#bae6fd; font-variant-numeric:tabular-nums; }
+  #bestLine { font-size:13px; color:#93c5fd; font-variant-numeric:tabular-nums; }
+  /* top-right minimap + standings */
+  #side { position:fixed; right:16px; top:14px; z-index:5; padding:10px 12px; width:196px; }
+  #minimap { display:block; width:172px; height:132px; }
+  #standings { margin-top:6px; font-size:14px; font-weight:700; line-height:1.45; }
+  #standings .me { color:#fde68a; }
+  #standings .dot { display:inline-block; width:10px; height:10px; border-radius:50%;
+    margin-right:6px; border:1px solid rgba(255,255,255,.7); vertical-align:-1px; }
+  /* bottom-right speed + drift */
+  #dash { position:fixed; right:16px; bottom:16px; z-index:5; padding:10px 18px; text-align:right; }
+  #speed { font-size:46px; font-weight:900; line-height:1; color:#fff;
+    text-shadow:0 0 12px #f472b6,0 3px 0 #9d174d; font-variant-numeric:tabular-nums; }
+  #speed small { font-size:16px; color:#fbcfe8; }
+  #driftWrap { margin-top:7px; width:190px; height:14px; border-radius:7px;
+    background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.35); overflow:hidden; }
+  #driftBar { height:100%; width:0%; border-radius:7px; background:#38bdf8; transition:background .12s; }
+  #driftLabel { font-size:12px; font-weight:800; letter-spacing:2px; color:#a5f3fc; margin-top:3px; }
+  /* bottom-left item slot */
+  #itemSlot { position:fixed; left:16px; bottom:16px; z-index:5; width:118px; height:118px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  #itemIcon { font-size:52px; line-height:1.05; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  #itemName { font-size:13px; font-weight:900; letter-spacing:1px; color:#fde68a; text-align:center; }
+  #itemHint { font-size:11px; color:#93c5fd; font-weight:700; }
+  /* centre messages */
+  #centre { position:fixed; left:50%; top:30%; transform:translate(-50%,-50%); z-index:6;
+    font-size:104px; font-weight:900; letter-spacing:2px; color:#fff; text-align:center;
+    text-shadow:0 0 26px #22d3ee,0 0 60px #a78bfa,0 5px 0 #155e75; pointer-events:none; }
+  #toast { position:fixed; left:50%; top:58%; transform:translateX(-50%); z-index:6;
+    font-size:26px; font-weight:900; color:#fde68a; text-shadow:0 2px 10px #000; pointer-events:none; }
+  /* title / finish overlays */
+  .overlay { position:fixed; inset:0; z-index:8; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:20px;
+    background:radial-gradient(ellipse at 50% 38%, rgba(10,20,60,.18), rgba(4,8,30,.62) 78%); }
+  .hidden { display:none !important; }
+  #gameTitle { font-size:76px; font-weight:900; letter-spacing:2px; line-height:1.02;
+    background:linear-gradient(92deg,#5eead4,#38bdf8 38%,#a78bfa 68%,#f472b6);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 4px 18px rgba(56,189,248,.45)); }
+  #gameSub { font-size:24px; font-weight:800; letter-spacing:6px; color:#e0f2fe;
+    text-shadow:0 2px 12px #000; margin:6px 0 16px; }
+  .howto { padding:14px 26px; font-size:17px; line-height:1.65; font-weight:600; max-width:640px; }
+  .howto b { color:#fde68a; }
+  .bigBtn { margin-top:20px; font:inherit; font-size:28px; font-weight:900; letter-spacing:2px;
+    color:#06202b; background:linear-gradient(180deg,#5eead4,#22d3ee); border:none; cursor:pointer;
+    padding:14px 54px; border-radius:999px; box-shadow:0 6px 0 #0e7490,0 12px 30px rgba(34,211,238,.5); }
+  .bigBtn:hover { filter:brightness(1.1); }
+  .bigBtn:active { transform:translateY(4px); box-shadow:0 2px 0 #0e7490; }
+  #finishTitle { font-size:60px; font-weight:900; color:#fff;
+    text-shadow:0 0 24px #f59e0b,0 4px 0 #92400e; letter-spacing:2px; }
+  #finishTable { margin-top:16px; padding:14px 30px; font-size:21px; font-weight:800; line-height:1.55;
+    text-align:left; font-variant-numeric:tabular-nums; }
+  #finishTable .me { color:#fde68a; }
+  #pausedTag { position:fixed; left:50%; top:44%; transform:translate(-50%,-50%); z-index:7;
+    font-size:44px; font-weight:900; letter-spacing:4px; padding:16px 40px; }
+  /* touch controls */
+  #touch { position:fixed; inset:auto 0 0 0; z-index:9; display:none;
+    justify-content:space-between; padding:0 12px 128px; pointer-events:none; }
+  .tgroup { display:flex; gap:12px; pointer-events:none; }
+  .tbtn { pointer-events:auto; width:74px; height:74px; border-radius:50%; font-size:30px;
+    display:flex; align-items:center; justify-content:center; color:#eaf6ff;
+    background:rgba(10,24,60,.55); border:2px solid rgba(94,234,212,.6); }
+  .tbtn.on { background:rgba(34,211,238,.65); }
+  @media (pointer:coarse) { #touch { display:flex; } }
+  @media (max-width:760px) {
+    #gameTitle { font-size:44px; } #centre { font-size:64px; }
+    #side { width:150px; } #minimap { width:126px; height:98px; }
+    #posBig { font-size:38px; } #speed { font-size:34px; }
+    #itemSlot { width:92px; height:92px; } #itemIcon { font-size:40px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="status" class="panel">
+  <div id="posBig">8<small>/8</small></div>
+  <div id="lapLine">LAP 1/3</div>
+  <div id="timeLine">0:00.00</div>
+  <div id="bestLine">BEST --:--.--</div>
+</div>
+
+<div id="side" class="panel">
+  <canvas id="minimap" width="344" height="264"></canvas>
+  <div id="standings"></div>
+</div>
+
+<div id="dash" class="panel">
+  <div id="speed">0<small> km/h</small></div>
+  <div id="driftWrap"><div id="driftBar"></div></div>
+  <div id="driftLabel">DRIFT BOOST</div>
+</div>
+
+<div id="itemSlot" class="panel">
+  <div id="itemIcon">·</div>
+  <div id="itemName">NO ITEM</div>
+  <div id="itemHint">grab a ? box</div>
+</div>
+
+<div id="centre"></div>
+<div id="toast"></div>
+<div id="pausedTag" class="panel hidden">PAUSED</div>
+
+<div id="titleScreen" class="overlay">
+  <div id="gameTitle">AURORA DRIFT</div>
+  <div id="gameSub">NEON KART GP</div>
+  <div class="howto panel">
+    Race 7 rivals under the aurora — <b>3 laps</b>, first across the line wins.<br>
+    <b>W A S D / arrows</b> drive · <b>SPACE</b> drift (hold through corners, release for boost)<br>
+    <b>E</b> use item · grab glowing <b>?</b> boxes · <b>P</b> pause · <b>R</b> restart · <b>M</b> mute<br>
+    Tip: a sandy shortcut causeway hides across the lagoon — find it, boost through it.
+  </div>
+  <button id="startBtn" class="bigBtn">START RACE</button>
+</div>
+
+<div id="finishScreen" class="overlay hidden">
+  <div id="finishTitle">FINISH!</div>
+  <div id="finishTable" class="panel"></div>
+  <button id="againBtn" class="bigBtn">RACE AGAIN</button>
+</div>
+
+<div id="touch">
+  <div class="tgroup">
+    <div class="tbtn" data-key="left">&#9664;</div>
+    <div class="tbtn" data-key="right">&#9654;</div>
+  </div>
+  <div class="tgroup">
+    <div class="tbtn" data-key="item">&#9733;</div>
+    <div class="tbtn" data-key="drift">&#8635;</div>
+    <div class="tbtn" data-key="down">&#9660;</div>
+    <div class="tbtn" data-key="up">&#9650;</div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/input.js"></script>
+<script src="src/track.js"></script>
+<script src="src/karts.js"></script>
+<script src="src/items.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/race.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
