@@ -1,6 +1,9 @@
 # Aurora Drift — Neon Kart GP
 
 [![make.fun](https://make.fun/badge.svg)](https://make.fun)
+[![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/VioRibbon/aurora-drift-kart/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/VioRibbon/aurora-drift-kart/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
 A 3D kart racer built for the [make.fun](https://make.fun) bounty
 [Make the best kart racer game](https://make.fun/c/best-kart-racer-game-20261222-1600).
